@@ -78,6 +78,11 @@ body{background:var(--card)}
 .box{border-radius:14px}
 .tools{justify-content:flex-start;padding-left:2px}
 }
+.priv{margin:16px auto 0;max-width:290px;text-align:left;font-size:12px;opacity:.85}
+.priv summary{cursor:pointer;text-align:center;text-decoration:underline;text-underline-offset:3px;list-style:none;padding:6px}
+.priv summary::-webkit-details-marker{display:none}
+.priv ul{margin:6px 0 0;padding:10px 12px 10px 26px;background:rgb(255 255 255/.08);border-radius:10px;line-height:1.55}
+.priv li+li{margin-top:4px}
 </style>
 </head>
 <body>
@@ -924,7 +929,7 @@ function drawFinishHint(real){
 /* ---------- flow ---------- */
 /* play counter (Supabase, insert only) */
 const LOGU='https://oahhwwynghbkjwlmfndr.supabase.co/rest/v1/game_plays',LOGK='sb_publishable_crgaeiPNMY3rNtS0mErSZA_s_uLYGiG',SID=Math.random().toString(36).slice(2,12);
-const VER='v23',DEV=(()=>{try{const co=matchMedia('(pointer: coarse)').matches,m=Math.min(screen.width,screen.height);return !co?'pc':m<600?'phone':'tablet'}catch(e){return null}})();
+const VER='v24',DEV=(()=>{try{const co=matchMedia('(pointer: coarse)').matches,m=Math.min(screen.width,screen.height);return !co?'pc':m<600?'phone':'tablet'}catch(e){return null}})();
 let quitSent=false;
 const INFO=(()=>{const r={};try{
   const ua=navigator.userAgent||'',touch=(navigator.maxTouchPoints||0)>1;let m;
@@ -993,6 +998,9 @@ function title(){
   const b=el('button','start','はじめる');b.type='button';b.addEventListener('click',()=>startStage(0,true));
   ovc.append(h,ol,b);
   if(unlock>1){const r=el('div','pick');for(let i=1;i<unlock;i++){const s=el('button','sub','ステージ'+(i+1)+'から');s.type='button';s.addEventListener('click',()=>startStage(i,true));r.append(s)}ovc.append(r)}
+  const pv=el('details','priv');pv.append(el('summary',null,'プレイ記録について'));
+  const pl=el('ul');for(const t of ['ゲームをよくするために、遊んだ記録をとっています','記録するもの: ステージ、スコア、かかった時間、出血の回数、ツルツル度、途中でやめたときの残りの歯石の数','端末の情報: 機種（取れる場合のみ）、OS、ブラウザ、画面サイズ、操作の設定','名前、連絡先、場所など、あなたが誰かわかる情報は記録しません'])pl.append(el('li',null,t));
+  pv.append(pl);ovc.append(pv);
   ov.hidden=false;
 }
 finBtn.addEventListener('click',()=>{if(state==='finish')stageEnd()});
