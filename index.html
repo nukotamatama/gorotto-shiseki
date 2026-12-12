@@ -924,10 +924,24 @@ function drawFinishHint(real){
 /* ---------- flow ---------- */
 /* play counter (Supabase, insert only) */
 const LOGU='https://oahhwwynghbkjwlmfndr.supabase.co/rest/v1/game_plays',LOGK='sb_publishable_crgaeiPNMY3rNtS0mErSZA_s_uLYGiG',SID=Math.random().toString(36).slice(2,12);
-const VER='v22',DEV=(()=>{try{const co=matchMedia('(pointer: coarse)').matches,m=Math.min(screen.width,screen.height);return !co?'pc':m<600?'phone':'tablet'}catch(e){return null}})();
+const VER='v23',DEV=(()=>{try{const co=matchMedia('(pointer: coarse)').matches,m=Math.min(screen.width,screen.height);return !co?'pc':m<600?'phone':'tablet'}catch(e){return null}})();
 let quitSent=false;
+const INFO=(()=>{const r={};try{
+  const ua=navigator.userAgent||'',touch=(navigator.maxTouchPoints||0)>1;let m;
+  if(/iPhone|iPod/.test(ua))r.os='iOS';else if(/iPad/.test(ua)||(/Macintosh/.test(ua)&&touch))r.os='iPadOS';else if(/Android/.test(ua))r.os='Android';else if(/Windows/.test(ua))r.os='Windows';else if(/Macintosh/.test(ua))r.os='Mac';else if(/CrOS/.test(ua))r.os='ChromeOS';else if(/Linux/.test(ua))r.os='Linux';else r.os='その他';
+  if(/i(OS|PadOS)/.test(r.os)){if((m=ua.match(/Version\/(\d+\.\d+)/)))r.os_ver=m[1];else if((m=ua.match(/OS (\d+)[_.](\d+)/)))r.os_ver=m[1]+'.'+m[2]}
+  else if((m=ua.match(/Android (\d+(\.\d+)?)/)))r.os_ver=m[1];
+  r.browser=/ Line\//i.test(ua)?'LINE':/Instagram/.test(ua)?'Instagram':/FBAN|FBAV/.test(ua)?'Facebook':/Twitter/i.test(ua)?'X':/EdgA?\/|EdgiOS/.test(ua)?'Edge':/SamsungBrowser/.test(ua)?'Samsung':/FxiOS|Firefox/.test(ua)?'Firefox':/CriOS|Chrome/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'その他';
+  r.scr=Math.min(screen.width,screen.height)+'x'+Math.max(screen.width,screen.height)+'@'+Math.round((window.devicePixelRatio||1)*100)/100;
+  for(const k in r)if(typeof r[k]==='string')r[k]=r[k].slice(0,k==='model'?40:k==='scr'?20:16);
+}catch(e){}return r})();
+const infoReady=(()=>{try{const d=navigator.userAgentData;if(!d||!d.getHighEntropyValues)return Promise.resolve();
+  return Promise.race([d.getHighEntropyValues(['model','platformVersion']).then(v=>{
+    if(v.model)INFO.model=String(v.model).slice(0,40);
+    if(v.platformVersion){if(INFO.os==='Android')INFO.os_ver=String(v.platformVersion).split('.').slice(0,2).join('.').slice(0,16);else if(INFO.os==='Windows')INFO.os_ver=parseInt(v.platformVersion)>=13?'11':'10'}
+  }).catch(()=>{}),new Promise(r=>setTimeout(r,800))])}catch(e){return Promise.resolve()}})();
 const smoothNow=()=>Math.round(clamp(1-resLeft/Math.max(1,resTotal),0,1)*100);
-function logEv(event,extra){extra=Object.assign({ver:VER,device:DEV,shifted:mode==='shift'},extra||{});try{fetch(LOGU,{method:'POST',keepalive:true,headers:{apikey:LOGK,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(Object.assign({event,sid:SID,host:String(location.hostname||'').slice(0,80)},extra||{}))}).catch(()=>{})}catch(e){}}
+function logEv(event,extra){extra=Object.assign({ver:VER,device:DEV,shifted:mode==='shift'},INFO,extra||{});try{fetch(LOGU,{method:'POST',keepalive:true,headers:{apikey:LOGK,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(Object.assign({event,sid:SID,host:String(location.hostname||'').slice(0,80)},extra||{}))}).catch(()=>{})}catch(e){}}
 function loadStage(i){stage=i;setupGeometry(i);gen(i);resize()}
 function startStage(i,fresh){
   initAudio();if(ac&&ac.state==='suspended')ac.resume();
@@ -982,7 +996,7 @@ function title(){
   ov.hidden=false;
 }
 finBtn.addEventListener('click',()=>{if(state==='finish')stageEnd()});
-loadStage(0);title();requestAnimationFrame(frame);logEv('open');
+loadStage(0);title();requestAnimationFrame(frame);infoReady.then(()=>logEv('open'));
 function logQuit(){if(quitSent||(state!=='play'&&state!=='finish'))return;quitSent=true;logEv('quit',{stage:stage+1,secs:Math.min(3600,Math.round(elapsed*10)/10),bleeds:Math.min(999,bleeds),smooth:smoothNow(),left_n:Math.min(200,Math.max(0,total-removed))})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')logQuit()});
 try{addEventListener('pagehide',logQuit)}catch(e){}
