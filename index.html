@@ -924,7 +924,10 @@ function drawFinishHint(real){
 /* ---------- flow ---------- */
 /* play counter (Supabase, insert only) */
 const LOGU='https://oahhwwynghbkjwlmfndr.supabase.co/rest/v1/game_plays',LOGK='sb_publishable_crgaeiPNMY3rNtS0mErSZA_s_uLYGiG',SID=Math.random().toString(36).slice(2,12);
-function logEv(event,extra){try{fetch(LOGU,{method:'POST',keepalive:true,headers:{apikey:LOGK,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(Object.assign({event,sid:SID,host:String(location.hostname||'').slice(0,80)},extra||{}))}).catch(()=>{})}catch(e){}}
+const VER='v22',DEV=(()=>{try{const co=matchMedia('(pointer: coarse)').matches,m=Math.min(screen.width,screen.height);return !co?'pc':m<600?'phone':'tablet'}catch(e){return null}})();
+let quitSent=false;
+const smoothNow=()=>Math.round(clamp(1-resLeft/Math.max(1,resTotal),0,1)*100);
+function logEv(event,extra){extra=Object.assign({ver:VER,device:DEV,shifted:mode==='shift'},extra||{});try{fetch(LOGU,{method:'POST',keepalive:true,headers:{apikey:LOGK,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(Object.assign({event,sid:SID,host:String(location.hostname||'').slice(0,80)},extra||{}))}).catch(()=>{})}catch(e){}}
 function loadStage(i){stage=i;setupGeometry(i);gen(i);resize()}
 function startStage(i,fresh){
   initAudio();if(ac&&ac.state==='suspended')ac.resume();
@@ -932,7 +935,7 @@ function startStage(i,fresh){
   loadStage(i);
   elapsed=0;bleeds=0;score=0;shownScore=0;combo=0;lastPop=-9;blood=[];parts=[];texts=[];fx=[];flyers=[];finishT=0;hinted=false;hooked=null;reveals=[];tip={x:200,y:235};usT=0;buzzOff();
   state='play';ov.hidden=true;finBtn.hidden=true;
-  banner(SG.name,SG.tip,'#ffe9a8');bannerSnd();ambOn();logEv('start',{stage:i+1});
+  banner(SG.name,SG.tip,'#ffe9a8');bannerSnd();ambOn();quitSent=false;logEv('start',{stage:i+1});
 }
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function stageEnd(){
@@ -941,7 +944,7 @@ function stageEnd(){
   const smooth=Math.round(clamp(1-resLeft/Math.max(1,resTotal),0,1)*100);
   const par=SG.par,timeB=Math.max(0,Math.round((par*1.5-elapsed)*6)),smoothB=smooth*3,tot=score+timeB+smoothB;
   let st=1;if(bleeds<=1&&smooth>=90)st=2;if(st===2&&elapsed<=par)st=3;
-  results.push({tot,st});runTotal+=tot;logEv('stage_clear',{stage:stage+1,score:Math.min(1000000,Math.max(0,Math.round(tot))),stars:st});
+  results.push({tot,st});runTotal+=tot;quitSent=true;logEv('stage_clear',{stage:stage+1,score:Math.min(1000000,Math.max(0,Math.round(tot))),stars:st,secs:Math.min(3600,Math.round(elapsed*10)/10),bleeds:Math.min(999,bleeds),smooth});
   if(stage+2>unlock&&stage<2){unlock=stage+2;try{localStorage.setItem('shiseki3-unlock',unlock)}catch(e){}}
   flash=reduce?0:.6;fx.push({k:'sweep',life:1});clearSnd();banner('ステージクリア!',null,'#ffe9a8');
   setTimeout(()=>showResult({smooth,par,timeB,smoothB,tot,st}),reduce?250:1000);
@@ -980,6 +983,9 @@ function title(){
 }
 finBtn.addEventListener('click',()=>{if(state==='finish')stageEnd()});
 loadStage(0);title();requestAnimationFrame(frame);logEv('open');
+function logQuit(){if(quitSent||(state!=='play'&&state!=='finish'))return;quitSent=true;logEv('quit',{stage:stage+1,secs:Math.min(3600,Math.round(elapsed*10)/10),bleeds:Math.min(999,bleeds),smooth:smoothNow(),left_n:Math.min(200,Math.max(0,total-removed))})}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')logQuit()});
+try{addEventListener('pagehide',logQuit)}catch(e){}
 }
 
 </script>
